@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Planejador de Treino</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background-color: #f0f2f5; color: #1c1e21; display: flex; justify-content: center; align-items: flex-start; min-height: 100vh; margin: 0; padding: 2rem; }
+        .container { background-color: #fff; padding: 2rem; border-radius: 8px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1); width: 100%; max-width: 600px; text-align: center; }
+        h1 { font-size: 1.8rem; color: #000; margin-bottom: 1.5rem; }
+        .form-group { margin-bottom: 1.5rem; text-align: left; }
+        label { display: block; font-weight: 600; margin-bottom: 0.5rem; }
+        select, .radio-group { width: 100%; padding: 0.8rem; border-radius: 6px; border: 1px solid #dddfe2; font-size: 1rem; }
+        .radio-container { display: flex; justify-content: flex-start; gap: 1rem; }
+        .radio-container label { font-weight: normal; }
+        button { width: 100%; padding: 0.9rem; border: none; border-radius: 6px; background-color: #1877f2; color: #fff; font-size: 1.1rem; font-weight: bold; cursor: pointer; transition: background-color 0.2s; }
+        button:hover { background-color: #166fe5; }
+        hr { border: none; border-top: 1px solid #dddfe2; margin: 2rem 0; }
+        .workout-result { text-align: left; }
+        .exercise { border-bottom: 1px solid #dddfe2; padding-bottom: 1rem; margin-bottom: 1rem; }
+        .exercise:last-child { border-bottom: none; }
+        .exercise h3 { font-size: 1.2rem; margin-bottom: 0.5rem; color: #1877f2; }
+        .exercise p { margin: 0.3rem 0; }
+        .exercise span { background-color: #e7f3ff; color: #1877f2; padding: 0.2rem 0.5rem; border-radius: 4px; font-size: 0.8rem; font-weight: 500; }
+        .placeholder-text, .error-text { text-align: center; color: #606770; margin-top: 2rem; }
+        .error-text { color: #e53935; }
+        .video-container { position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden; max-width: 100%; background: #000; margin-top: 1rem; border-radius: 8px; }
+        .video-container iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Procure um treino</h1>
+        <form action="/workout" method="POST">
+            <div class="form-group">
+                <label for="muscle">Qual grupo muscular você quer treinar?</label>
+                <select name="muscle" id="muscle">
+                    <option value="chest" <%= (locals.lastSelection && lastSelection.muscle === 'chest') ? 'selected' : '' %>>Peito</option>
+                    <option value="lats" <%= (locals.lastSelection && lastSelection.muscle === 'lats') ? 'selected' : '' %>>Costas (Dorsal)</option>
+                    <option value="glutes" <%= (locals.lastSelection && lastSelection.muscle === 'glutes') ? 'selected' : '' %>>Glúteos</option>
+                    <option value="hamstrings" <%= (locals.lastSelection && lastSelection.muscle === 'hamstrings') ? 'selected' : '' %>>Pernas (Posterior)</option>
+                    <option value="quadriceps" <%= (locals.lastSelection && lastSelection.muscle === 'quadriceps') ? 'selected' : '' %>>Pernas (Quadríceps)</option>
+                    <option value="biceps" <%= (locals.lastSelection && lastSelection.muscle === 'biceps') ? 'selected' : '' %>>Bíceps</option>
+                    <option value="triceps" <%= (locals.lastSelection && lastSelection.muscle === 'triceps') ? 'selected' : '' %>>Tríceps</option>
+                    <option value="shoulders" <%= (locals.lastSelection && lastSelection.muscle === 'shoulders') ? 'selected' : '' %>>Ombros</option>
+                    <option value="abdominals" <%= (locals.lastSelection && lastSelection.muscle === 'abdominals') ? 'selected' : '' %>>Abdômen</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label>Onde você vai treinar?</label>
+                <div class="radio-container">
+                    <input type="radio" id="location-gym" name="location" value="gym" <%= (locals.lastSelection && lastSelection.location === 'gym') || !locals.lastSelection ? 'checked' : '' %>>
+                    <label for="location-gym">Na Academia</label>
+                    <input type="radio" id="location-home" name="location" value="home" <%= (locals.lastSelection && lastSelection.location === 'home') ? 'checked' : '' %>>
+                    <label for="location-home">Em Casa</label>
+                </div>
+            </div>
+
+            <button type="submit">Buscar Treino</button>
+        </form>
+        
+        <hr>
+
+        <div class="workout-result">
+            <% if (locals.workout && workout.length > 0) { %>
+                <h2>Seu Treino Personalizado:</h2>
+                <% workout.forEach(exercise => { %>
+                    <div class="exercise">
+                        <h3><%= exercise.name %></h3>
+                        <p><strong>Dificuldade:</strong> <span><%= exercise.difficulty %></span></p>
+                        <p><%= exercise.instructions %></p>
+                        <% if (exercise.videoId) { %>
+                            <div class="video-container">
+                                <iframe src="https://www.youtube.com/embed/<%= exercise.videoId %>" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+                            </div>
+                        <% } %>
+                    </div>
+                <% }); %>
+            <% } else if (locals.workout && workout.length === 0) { %>
+                 <p class="placeholder-text">Nenhum exercício encontrado para essa combinação. Tente outra!</p>
+            <% } else if (locals.error) { %>
+                <p class="error-text"><%= error %></p>
+            <% } else { %>
+                <p class="placeholder-text">Seu treino personalizado aparecerá aqui.</p>
+            <% } %>
+        </div>
+    </div>
+</body>
+</html>
